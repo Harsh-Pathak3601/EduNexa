@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { getUserDetails } from "./services/operations/profileAPI"
 
 import Navbar from "./components/common/Navbar"
+import BackToTop from "./components/common/BackToTop"
 import OpenRoute from "./components/core/Auth/OpenRoute"
 import PrivateRoute from "./components/core/Auth/PrivateRoute"
 
@@ -165,6 +166,7 @@ function App() {
         {/* 404 Page */}
         <Route path="*" element={<Error />} />
       </Routes>
+      <BackToTop />
     </div>
   )
 }

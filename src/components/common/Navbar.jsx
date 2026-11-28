@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react"
-import { AiOutlineClose, AiOutlineMenu, AiOutlineShoppingCart } from "react-icons/ai"
+import { AiOutlineShoppingCart } from "react-icons/ai"
 import { BsChevronDown } from "react-icons/bs"
+import { FiChevronRight, FiBookOpen } from "react-icons/fi"
 import { VscDashboard, VscSettingsGear, VscSignOut } from "react-icons/vsc"
 import { useDispatch, useSelector } from "react-redux"
 import { Link, matchPath, useLocation, useNavigate } from "react-router-dom"
 
-import logo from "../../assets/Logo/Logo-Full-Light.png"
+import Logo from "./Logo"
 import { NavbarLinks } from "../../data/navbar-links"
 import { apiConnector } from "../../services/apiConnector"
 import { categories } from "../../services/apis"
@@ -27,6 +28,17 @@ function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileCatalogOpen, setMobileCatalogOpen] = useState(false)
   const [confirmationModal, setConfirmationModal] = useState(null)
+  const [isScrolled, setIsScrolled] = useState(false)
+
+  // Track scroll position for subtle translucent header styling
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 10)
+    }
+    window.addEventListener("scroll", handleScroll, { passive: true })
+    handleScroll()
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [])
 
   useEffect(() => {
     ;(async () => {
@@ -76,208 +88,279 @@ function Navbar() {
 
   return (
     <>
-      <div
-        className={`sticky top-0 z-40 flex h-14 items-center justify-center border-b-[1px] border-b-richblack-700 bg-richblack-900/90 backdrop-blur-md transition-all duration-200`}
+      {/* ─── MINDCLOUD STYLE TRANSLUCENT HEADER ─── */}
+      <header
+        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+          isScrolled
+            ? "border-b border-white/[0.08] bg-richblack-900/85 backdrop-blur-xl shadow-[0_4px_30px_rgba(0,0,0,0.5)]"
+            : "border-b border-white/[0.04] bg-richblack-900/60 backdrop-blur-md"
+        }`}
       >
-        <div className="flex w-11/12 max-w-maxContent items-center justify-between">
-          {/* Logo */}
-          <Link to="/">
-            <img src={logo} alt="EduNexa Logo" width={150} height={32} loading="lazy" />
+        <div className="mx-auto flex h-14 md:h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          
+          {/* ─── LEFT: BRAND LOGO ─── */}
+          <Link
+            to="/"
+            aria-label="EduNexa home"
+            className="group flex items-center transition-transform hover:opacity-95"
+          >
+            <Logo size="md" />
           </Link>
 
-          {/* Desktop Navigation links */}
-          <nav className="hidden md:block">
-            <ul className="flex gap-x-6 text-richblack-25">
-              {NavbarLinks.map((link, index) => (
-                <li key={index}>
-                  {link.title === "Catalog" ? (
-                    <div
-                      className={`group relative flex cursor-pointer items-center gap-1 ${
+          {/* ─── CENTER: MINDCLOUD STYLE DESKTOP NAVIGATION ─── */}
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Primary navigation">
+            {NavbarLinks.map((link, index) => (
+              <div key={index} className="relative">
+                {link.title === "Catalog" ? (
+                  <div className="group relative">
+                    <button
+                      type="button"
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium tracking-tight transition-colors duration-200 ${
                         matchRoute("/catalog/:catalogName")
-                          ? "text-yellow-25"
-                          : "text-richblack-25"
+                          ? "text-yellow-50 bg-white/[0.06]"
+                          : "text-richblack-200 hover:text-white hover:bg-white/[0.04]"
                       }`}
                     >
-                      <p>{link.title}</p>
-                      <BsChevronDown />
-                      <div className="invisible absolute left-[50%] top-[50%] z-[1000] flex w-[200px] translate-x-[-50%] translate-y-[3em] flex-col rounded-lg bg-richblack-5 p-4 text-richblack-900 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-[1.65em] group-hover:opacity-100 lg:w-[300px]">
-                        <div className="absolute left-[50%] top-0 -z-10 h-6 w-6 translate-x-[80%] translate-y-[-40%] rotate-45 select-none rounded bg-richblack-5"></div>
-                        {loading ? (
-                          <p className="text-center">Loading...</p>
-                        ) : subLinks?.length ? (
-                          <>
-                            {subLinks?.map((subLink, i) => (
-                              <Link
-                                to={`/catalog/${subLink.name
-                                  .split(" ")
-                                  .join("-")
-                                  .toLowerCase()}`}
-                                className="rounded-lg bg-transparent py-3 pl-4 hover:bg-richblack-50 transition-colors"
-                                key={i}
-                              >
-                                <p>{subLink.name}</p>
-                              </Link>
-                            ))}
-                          </>
-                        ) : (
-                          <p className="text-center">No Categories Found</p>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <Link to={link?.path}>
-                      <p
-                        className={`${
-                          matchRoute(link?.path)
-                            ? "text-yellow-25"
-                            : "text-richblack-25"
-                        }`}
-                      >
-                        {link.title}
-                      </p>
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </nav>
+                      <span>{link.title}</span>
+                      <BsChevronDown className="w-3 h-3 text-richblack-400 group-hover:text-white group-hover:rotate-180 transition-transform duration-200" />
+                    </button>
 
-          {/* Desktop Login / Signup / Cart / Profile */}
-          <div className="hidden items-center gap-x-4 md:flex">
-            {user && user?.accountType !== ACCOUNT_TYPE.INSTRUCTOR && (
-              <Link to="/dashboard/cart" className="relative">
-                <AiOutlineShoppingCart className="text-2xl text-richblack-100 hover:text-white transition-colors" />
-                {totalItems > 0 && (
-                  <span className="absolute -bottom-2 -right-2 grid h-5 w-5 place-items-center overflow-hidden rounded-full bg-richblack-600 text-center text-xs font-bold text-yellow-100">
-                    {totalItems}
-                  </span>
-                )}
-              </Link>
-            )}
-            {token === null && (
-              <Link to="/login">
-                <button className="rounded-[8px] border border-richblack-700 bg-richblack-800 px-[12px] py-[8px] text-richblack-100 hover:bg-richblack-700 transition-colors">
-                  Log in
-                </button>
-              </Link>
-            )}
-            {token === null && (
-              <Link to="/signup">
-                <button className="rounded-[8px] border border-richblack-700 bg-richblack-800 px-[12px] py-[8px] text-richblack-100 hover:bg-richblack-700 transition-colors">
-                  Sign up
-                </button>
-              </Link>
-            )}
-            {token !== null && <ProfileDropDown />}
-          </div>
+                    {/* MindCloud Style Floating Mega-Menu Dropdown */}
+                    <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-200 transform translate-y-2 group-hover:translate-y-0 absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50 pointer-events-none group-hover:pointer-events-auto">
+                      <div className="w-[360px] sm:w-[400px] rounded-2xl border border-richblack-700/80 bg-richblack-800/95 backdrop-blur-2xl p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.08)]">
+                        
+                        {/* Section Header */}
+                        <div className="px-3 pt-2 pb-1.5 border-b border-richblack-700/50 mb-1">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-richblack-400 font-inter">
+                            Explore Categories
+                          </p>
+                        </div>
 
-          {/* Mobile Right Icons (Cart + Hamburger Button) */}
-          <div className="flex items-center gap-x-4 md:hidden">
-            {user && user?.accountType !== ACCOUNT_TYPE.INSTRUCTOR && (
-              <Link to="/dashboard/cart" className="relative">
-                <AiOutlineShoppingCart className="text-2xl text-richblack-100" />
-                {totalItems > 0 && (
-                  <span className="absolute -bottom-2 -right-2 grid h-4 w-4 place-items-center overflow-hidden rounded-full bg-yellow-100 text-center text-[10px] font-bold text-richblack-900">
-                    {totalItems}
-                  </span>
-                )}
-              </Link>
-            )}
-            <button
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label="Toggle Mobile Navigation"
-              className="p-1 text-richblack-100 hover:text-white transition-colors focus:outline-none"
-            >
-              {mobileMenuOpen ? (
-                <AiOutlineClose fontSize={26} />
-              ) : (
-                <AiOutlineMenu fontSize={26} />
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Drawer Overlay */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-14 z-50 flex flex-col justify-between overflow-y-auto bg-richblack-900/95 px-6 py-6 backdrop-blur-md md:hidden animate-in fade-in duration-200">
-          <div className="flex flex-col space-y-5">
-            {/* Navigation links */}
-            <ul className="flex flex-col space-y-3 border-b border-richblack-700 pb-5 text-richblack-25">
-              {NavbarLinks.map((link, index) => (
-                <li key={index}>
-                  {link.title === "Catalog" ? (
-                    <div className="flex flex-col">
-                      <button
-                        type="button"
-                        onClick={() => setMobileCatalogOpen((prev) => !prev)}
-                        className={`flex w-full items-center justify-between py-2 text-base font-medium ${
-                          matchRoute("/catalog/:catalogName")
-                            ? "text-yellow-25"
-                            : "text-richblack-25"
-                        }`}
-                      >
-                        <span>{link.title}</span>
-                        <BsChevronDown
-                          className={`transition-transform duration-200 ${
-                            mobileCatalogOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                      {mobileCatalogOpen && (
-                        <div className="mt-2 ml-3 flex flex-col space-y-2 border-l border-richblack-700 pl-4 text-sm text-richblack-200">
+                        {/* Category Items */}
+                        <div className="flex flex-col gap-1 max-h-[340px] overflow-y-auto pr-1">
                           {loading ? (
-                            <p className="py-1 text-richblack-400">Loading...</p>
+                            <p className="px-3 py-3 text-xs text-richblack-400">Loading categories...</p>
                           ) : subLinks?.length ? (
                             subLinks.map((subLink, i) => (
                               <Link
                                 key={i}
-                                to={`/catalog/${subLink.name
-                                  .split(" ")
-                                  .join("-")
-                                  .toLowerCase()}`}
+                                to={`/catalog/${subLink.name.split(" ").join("-").toLowerCase()}`}
+                                className="group/item flex items-center gap-3 rounded-xl p-2.5 transition-all duration-150 hover:bg-white/[0.06]"
+                              >
+                                {/* Left Squircle Icon */}
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-richblack-700 bg-richblack-900/60 text-yellow-50 shadow-sm transition-all duration-200 group-hover/item:border-yellow-50/40 group-hover/item:bg-yellow-50/10">
+                                  <FiBookOpen className="h-4 w-4" />
+                                </div>
+                                {/* Copy: Title & Tag */}
+                                <div className="flex flex-col min-w-0">
+                                  <span className="truncate text-[13px] font-medium text-richblack-25 group-hover/item:text-yellow-50 transition-colors">
+                                    {subLink.name}
+                                  </span>
+                                  <span className="truncate text-[11px] text-richblack-400 group-hover/item:text-richblack-300">
+                                    View curriculum & courses
+                                  </span>
+                                </div>
+                              </Link>
+                            ))
+                          ) : (
+                            <p className="px-3 py-3 text-xs text-richblack-400">No categories found</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <Link
+                    to={link.path}
+                    className={`inline-flex items-center px-3 py-1.5 rounded-lg text-[13px] font-medium tracking-tight transition-colors duration-200 ${
+                      matchRoute(link.path)
+                        ? "text-yellow-50 bg-white/[0.06]"
+                        : "text-richblack-200 hover:text-white hover:bg-white/[0.04]"
+                    }`}
+                  >
+                    {link.title}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </nav>
+
+          {/* ─── RIGHT: AUTH & ACTIONS (MINDCLOUD STYLE) ─── */}
+          <div className="hidden md:flex items-center gap-3">
+            {/* Cart Icon for Students */}
+            {user && user?.accountType !== ACCOUNT_TYPE.INSTRUCTOR && (
+              <Link
+                to="/dashboard/cart"
+                aria-label="Shopping Cart"
+                className="relative p-2 rounded-lg text-richblack-200 hover:text-white hover:bg-white/[0.04] transition-colors"
+              >
+                <AiOutlineShoppingCart className="text-xl" />
+                {totalItems > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-yellow-50 text-[10px] font-bold text-richblack-900 shadow-sm">
+                    {totalItems}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {/* Unauthenticated: Sign in & Get started */}
+            {token === null && (
+              <>
+                <Link
+                  to="/login"
+                  className="px-3 py-1.5 text-[13px] font-medium text-richblack-200 hover:text-white transition-colors duration-200"
+                >
+                  Sign in
+                </Link>
+
+                {/* MindCloud Primary CTA Button */}
+                <Link
+                  to="/signup"
+                  className="group inline-flex items-center gap-1.5 rounded-lg bg-yellow-50 px-3.5 py-1.5 text-[13px] font-semibold text-richblack-900 shadow-[0_1px_2px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.5)] transition-all duration-200 hover:bg-yellow-100 hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <span>Get started</span>
+                  <FiChevronRight className="h-3.5 w-3.5 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              </>
+            )}
+
+            {/* Authenticated: User Avatar DropDown */}
+            {token !== null && <ProfileDropDown />}
+          </div>
+
+          {/* ─── MOBILE RIGHT CONTROLS (CART + MINDCLOUD 2-LINE HAMBURGER) ─── */}
+          <div className="flex md:hidden items-center gap-2">
+            {user && user?.accountType !== ACCOUNT_TYPE.INSTRUCTOR && (
+              <Link
+                to="/dashboard/cart"
+                aria-label="Shopping Cart"
+                className="relative p-2 text-richblack-200 hover:text-white"
+              >
+                <AiOutlineShoppingCart className="text-xl" />
+                {totalItems > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-yellow-50 text-[10px] font-bold text-richblack-900">
+                    {totalItems}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {/* MindCloud Signature 2-Line Toggle Icon */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-richblack-200 hover:text-white hover:bg-white/[0.04] transition-colors focus:outline-none"
+            >
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <path
+                  d="M4 7H16"
+                  className={`transition-all duration-300 origin-center ${
+                    mobileMenuOpen ? "translate-y-[3px] rotate-45" : ""
+                  }`}
+                />
+                <path
+                  d="M4 13H16"
+                  className={`transition-all duration-300 origin-center ${
+                    mobileMenuOpen ? "-translate-y-[3px] -rotate-45" : ""
+                  }`}
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ─── MINDCLOUD STYLE FULLSCREEN MOBILE DRAWER ─── */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 top-14 z-50 flex flex-col justify-between overflow-y-auto bg-richblack-900/98 backdrop-blur-2xl px-6 py-6 md:hidden animate-in fade-in duration-200">
+          <div className="flex flex-col space-y-6">
+            
+            {/* Navigation Eyebrow */}
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-richblack-400 font-inter">
+              Navigation
+            </p>
+
+            {/* Navigation Links Accordion */}
+            <nav className="flex flex-col space-y-1" aria-label="Mobile navigation">
+              {NavbarLinks.map((link, index) => (
+                <div key={index} className="border-b border-richblack-800/80 pb-1">
+                  {link.title === "Catalog" ? (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setMobileCatalogOpen((prev) => !prev)}
+                        className={`flex w-full items-center justify-between py-2.5 text-[15px] font-medium ${
+                          matchRoute("/catalog/:catalogName")
+                            ? "text-yellow-50"
+                            : "text-richblack-100 hover:text-white"
+                        }`}
+                      >
+                        <span>{link.title}</span>
+                        <BsChevronDown
+                          className={`h-4 w-4 text-richblack-400 transition-transform duration-200 ${
+                            mobileCatalogOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {/* Accordion Content Panel */}
+                      {mobileCatalogOpen && (
+                        <div className="ml-2 mb-2 flex flex-col space-y-1.5 border-l border-richblack-700/80 pl-3 pt-1">
+                          {loading ? (
+                            <p className="py-1 text-xs text-richblack-400">Loading categories...</p>
+                          ) : subLinks?.length ? (
+                            subLinks.map((subLink, i) => (
+                              <Link
+                                key={i}
+                                to={`/catalog/${subLink.name.split(" ").join("-").toLowerCase()}`}
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="py-1 hover:text-yellow-25 transition-colors"
+                                className="py-1.5 text-sm text-richblack-300 hover:text-yellow-50 transition-colors"
                               >
                                 {subLink.name}
                               </Link>
                             ))
                           ) : (
-                            <p className="py-1 text-richblack-400">
-                              No Categories Found
-                            </p>
+                            <p className="py-1 text-xs text-richblack-400">No categories found</p>
                           )}
                         </div>
                       )}
                     </div>
                   ) : (
                     <Link
-                      to={link?.path}
+                      to={link.path}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`block py-2 text-base font-medium ${
-                        matchRoute(link?.path)
-                          ? "text-yellow-25"
-                          : "text-richblack-25"
+                      className={`block py-2.5 text-[15px] font-medium transition-colors ${
+                        matchRoute(link.path)
+                          ? "text-yellow-50"
+                          : "text-richblack-100 hover:text-white"
                       }`}
                     >
                       {link.title}
                     </Link>
                   )}
-                </li>
+                </div>
               ))}
-            </ul>
+            </nav>
 
-            {/* Logged In User Section */}
+            {/* Logged In User Profile Card */}
             {token !== null && (
-              <div className="flex flex-col space-y-4">
-                {/* User Info Card */}
-                <div className="flex items-center gap-x-3 rounded-lg border border-richblack-700 bg-richblack-800 p-3">
+              <div className="flex flex-col space-y-3 pt-2">
+                <div className="flex items-center gap-3 rounded-xl border border-richblack-700/80 bg-richblack-800/80 p-3">
                   <img
                     src={user?.image}
                     alt={user?.firstName}
-                    className="aspect-square w-12 rounded-full object-cover"
+                    className="aspect-square w-11 rounded-full object-cover border border-richblack-600"
                   />
-                  <div className="flex flex-col overflow-hidden">
+                  <div className="flex flex-col min-w-0">
                     <p className="truncate text-sm font-semibold text-richblack-5">
                       {user?.firstName} {user?.lastName}
                     </p>
@@ -290,41 +373,21 @@ function Navbar() {
                   </div>
                 </div>
 
-                {/* Dashboard & Settings Links */}
-                <div className="flex flex-col space-y-1 text-sm text-richblack-100">
+                <div className="flex flex-col space-y-1 text-sm text-richblack-200">
                   <Link
                     to="/dashboard/my-profile"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-x-3 rounded-md px-3 py-2.5 hover:bg-richblack-800 hover:text-richblack-25 transition-colors"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-richblack-800 hover:text-white transition-colors"
                   >
-                    <VscDashboard className="text-lg text-yellow-50" />
+                    <VscDashboard className="text-yellow-50" />
                     <span>Dashboard</span>
                   </Link>
-
-                  {user?.accountType !== ACCOUNT_TYPE.INSTRUCTOR && (
-                    <Link
-                      to="/dashboard/cart"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between rounded-md px-3 py-2.5 hover:bg-richblack-800 hover:text-richblack-25 transition-colors"
-                    >
-                      <div className="flex items-center gap-x-3">
-                        <AiOutlineShoppingCart className="text-lg text-yellow-50" />
-                        <span>Cart</span>
-                      </div>
-                      {totalItems > 0 && (
-                        <span className="grid h-5 w-5 place-items-center rounded-full bg-yellow-100 text-xs font-bold text-richblack-900">
-                          {totalItems}
-                        </span>
-                      )}
-                    </Link>
-                  )}
-
                   <Link
                     to="/dashboard/settings"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-x-3 rounded-md px-3 py-2.5 hover:bg-richblack-800 hover:text-richblack-25 transition-colors"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-richblack-800 hover:text-white transition-colors"
                   >
-                    <VscSettingsGear className="text-lg text-richblack-200" />
+                    <VscSettingsGear className="text-richblack-400" />
                     <span>Settings</span>
                   </Link>
                 </div>
@@ -332,31 +395,29 @@ function Navbar() {
             )}
           </div>
 
-          {/* Bottom Actions (Login/Signup or Logout) */}
-          <div className="pt-6">
+          {/* ─── BOTTOM ACTIONS (MINDCLOUD MOBILE STYLE) ─── */}
+          <div className="pt-6 border-t border-richblack-800 flex flex-col gap-3">
             {token === null ? (
-              <div className="flex flex-col gap-y-3">
+              <>
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full"
+                  className="w-full text-center py-2.5 text-sm font-semibold text-richblack-200 hover:text-white transition-colors rounded-lg border border-richblack-700 bg-richblack-800"
                 >
-                  <button className="w-full rounded-[8px] border border-richblack-700 bg-richblack-800 py-3 text-center text-sm font-semibold text-richblack-100 hover:bg-richblack-700 transition-colors">
-                    Log in
-                  </button>
+                  Sign in
                 </Link>
                 <Link
                   to="/signup"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-yellow-50 py-2.5 text-sm font-semibold text-richblack-900 shadow-sm transition-all hover:bg-yellow-100"
                 >
-                  <button className="w-full rounded-[8px] bg-yellow-50 py-3 text-center text-sm font-semibold text-richblack-900 hover:bg-yellow-100 transition-colors">
-                    Sign up
-                  </button>
+                  <span>Get started</span>
+                  <FiChevronRight className="h-4 w-4 stroke-[2.5]" />
                 </Link>
-              </div>
+              </>
             ) : (
               <button
+                type="button"
                 onClick={() => {
                   setMobileMenuOpen(false)
                   setConfirmationModal({
@@ -368,9 +429,9 @@ function Navbar() {
                     btn2Handler: () => setConfirmationModal(null),
                   })
                 }}
-                className="flex w-full items-center justify-center gap-x-2 rounded-lg border border-pink-700/50 bg-pink-900/20 py-3 text-sm font-semibold text-pink-200 hover:bg-pink-900/40 transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-pink-700/50 bg-pink-900/20 py-2.5 text-sm font-semibold text-pink-200 hover:bg-pink-900/40 transition-colors"
               >
-                <VscSignOut className="text-lg" />
+                <VscSignOut className="text-base" />
                 <span>Logout</span>
               </button>
             )}

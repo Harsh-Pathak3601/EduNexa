@@ -12,6 +12,8 @@
     "axios": "^1.15.2",
     "concurrently": "^9.2.1",
     "copy-to-clipboard": "^4.0.2",
+    "framer-motion": "^14.14.0",
+    "lucide-react": "^1.83.0",
     "postcss": "^8.5.10",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",

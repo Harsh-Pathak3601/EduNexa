@@ -1,13 +1,9 @@
 import React from "react"
 import { Link } from "react-router-dom"
-import { FiArrowUp, FiGithub, FiTwitter, FiLinkedin, FiMail } from "react-icons/fi"
-import Logo from "../../assets/Logo/Logo-Full-Light.png"
+import { FiGithub, FiTwitter, FiLinkedin, FiMail } from "react-icons/fi"
+import Logo from "./Logo"
 
 export default function Footer() {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
   return (
     <footer className="relative bg-richblack-900 text-richblack-400 font-inter">
       {/* Subtle Glowing Gradient Divider */}
@@ -19,26 +15,13 @@ export default function Footer() {
           
           {/* Brand & Purpose */}
           <div className="space-y-4 max-w-sm">
-            <Link to="/" className="inline-block">
-              <img
-                src={Logo}
-                alt="Edunexa"
-                className="h-8 w-auto object-contain transition-opacity hover:opacity-90"
-              />
+            <Link to="/" aria-label="EduNexa Home" className="inline-block">
+              <Logo size="md" />
             </Link>
             <p className="text-sm leading-relaxed text-richblack-300">
               Modern, hands-on learning designed for future-ready developers.
               Learn, build, and master industry skills at your own pace.
             </p>
-
-            {/* Live Status Pill */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-richblack-700 bg-richblack-800/80 px-3 py-1 text-xs text-richblack-300">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-caribbeangreen-100 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-caribbeangreen-100" />
-              </span>
-              <span>All systems normal</span>
-            </div>
           </div>
 
           {/* Quick Nav Links */}
@@ -142,18 +125,6 @@ export default function Footer() {
               </ul>
             </div>
           </div>
-
-          {/* Back to top button */}
-          <div className="flex md:flex-col items-center md:items-end justify-between md:justify-start gap-4">
-            <button
-              onClick={scrollToTop}
-              className="group flex items-center gap-2 rounded-lg border border-richblack-700 bg-richblack-800 px-3.5 py-2 text-xs font-medium text-richblack-300 transition-all hover:border-yellow-50/50 hover:bg-richblack-700 hover:text-richblack-5"
-              aria-label="Back to top"
-            >
-              <span>Back to top</span>
-              <FiArrowUp className="transition-transform group-hover:-translate-y-0.5" />
-            </button>
-          </div>
         </div>
 
         {/* Bottom Bar: Clean & Minimal */}
@@ -161,8 +132,6 @@ export default function Footer() {
           <p>© {new Date().getFullYear()} Edunexa. Crafted with passion.</p>
           <div className="flex items-center gap-6">
             <span className="text-richblack-500">Built for developers</span>
-            <span className="text-richblack-600">•</span>
-            <span className="text-yellow-50">Edunexa v1.0</span>
           </div>
         </div>
       </div>
