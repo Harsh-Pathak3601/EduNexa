@@ -14,8 +14,10 @@ const CourseProgress = require("../models/CourseProgress")
 exports.capturePayment = async (req, res) => {
   const { courses } = req.body
   const userId = req.user.id
-  if (courses.length === 0) {
-    return res.json({ success: false, message: "Please Provide Course ID" })
+  if (!Array.isArray(courses) || courses.length === 0) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Please Provide Course ID" })
   }
 
   let total_amount = 0
@@ -29,15 +31,15 @@ exports.capturePayment = async (req, res) => {
       // If the course is not found, return an error
       if (!course) {
         return res
-          .status(200)
+          .status(404)
           .json({ success: false, message: "Could not find the Course" })
       }
 
       // Check if the user is already enrolled in the course
       const uid = new mongoose.Types.ObjectId(userId)
-      if (course.studentsEnroled.includes(uid)) {
+      if (course.studentsEnrolled?.includes(uid)) {
         return res
-          .status(200)
+          .status(400)
           .json({ success: false, message: "Student is already Enrolled" })
       }
 
@@ -98,11 +100,18 @@ exports.verifyPayment = async (req, res) => {
     .digest("hex")
 
   if (expectedSignature === razorpay_signature) {
-    await enrollStudents(courses, userId, res)
-    return res.status(200).json({ success: true, message: "Payment Verified" })
+    try {
+      await enrollStudents(courses, userId)
+      return res.status(200).json({ success: true, message: "Payment Verified" })
+    } catch (error) {
+      console.log(error)
+      return res
+        .status(error.statusCode || 500)
+        .json({ success: false, message: error.message || "Enrollment failed" })
+    }
   }
 
-  return res.status(200).json({ success: false, message: "Payment Failed" })
+  return res.status(400).json({ success: false, message: "Payment Failed" })
 }
 
 // Send Payment Success Email
@@ -119,6 +128,11 @@ exports.sendPaymentSuccessEmail = async (req, res) => {
 
   try {
     const enrolledStudent = await User.findById(userId)
+    if (!enrolledStudent) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Student not found" })
+    }
 
     await mailSender(
       enrolledStudent.email,
@@ -130,70 +144,75 @@ exports.sendPaymentSuccessEmail = async (req, res) => {
         paymentId
       )
     )
+
+    return res
+      .status(200)
+      .json({ success: true, message: "Payment success email sent" })
   } catch (error) {
     console.log("error in sending mail", error)
     return res
-      .status(400)
+      .status(500)
       .json({ success: false, message: "Could not send email" })
   }
 }
 
 // enroll the student in the courses
-const enrollStudents = async (courses, userId, res) => {
+const enrollStudents = async (courses, userId) => {
   if (!courses || !userId) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Please Provide Course ID and User ID" })
+    const err = new Error("Please Provide Course ID and User ID")
+    err.statusCode = 400
+    throw err
   }
 
   for (const courseId of courses) {
-    try {
-      // Find the course and enroll the student in it
-      const enrolledCourse = await Course.findOneAndUpdate(
-        { _id: courseId },
-        { $push: { studentsEnroled: userId } },
-        { new: true }
-      )
+    // Find the course and enroll the student in it
+    const enrolledCourse = await Course.findOneAndUpdate(
+      { _id: courseId },
+      { $addToSet: { studentsEnrolled: userId } },
+      { new: true }
+    )
 
-      if (!enrolledCourse) {
-        return res
-          .status(500)
-          .json({ success: false, error: "Course not found" })
-      }
-      console.log("Updated course: ", enrolledCourse)
-
-      const courseProgress = await CourseProgress.create({
-        courseID: courseId,
-        userId: userId,
-        completedVideos: [],
-      })
-      // Find the student and add the course to their list of enrolled courses
-      const enrolledStudent = await User.findByIdAndUpdate(
-        userId,
-        {
-          $push: {
-            courses: courseId,
-            courseProgress: courseProgress._id,
-          },
-        },
-        { new: true }
-      )
-
-      console.log("Enrolled student: ", enrolledStudent)
-      // Send an email notification to the enrolled student
-      const emailResponse = await mailSender(
-        enrolledStudent.email,
-        `Successfully Enrolled into ${enrolledCourse.courseName}`,
-        courseEnrollmentEmail(
-          enrolledCourse.courseName,
-          `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
-        )
-      )
-
-      console.log("Email sent successfully: ", emailResponse.response)
-    } catch (error) {
-      console.log(error)
-      return res.status(400).json({ success: false, error: error.message })
+    if (!enrolledCourse) {
+      const err = new Error("Course not found")
+      err.statusCode = 404
+      throw err
     }
+
+    const courseProgress = await CourseProgress.create({
+      courseID: courseId,
+      userId: userId,
+      completedVideos: [],
+    })
+    // Find the student and add the course to their list of enrolled courses
+    const enrolledStudent = await User.findByIdAndUpdate(
+      userId,
+      {
+        $addToSet: {
+          courses: courseId,
+        },
+        $push: {
+          courseProgress: courseProgress._id,
+        },
+      },
+      { new: true }
+    )
+
+    if (!enrolledStudent) {
+      const err = new Error("Student not found")
+      err.statusCode = 404
+      throw err
+    }
+
+    // Send an email notification to the enrolled student
+    const emailResponse = await mailSender(
+      enrolledStudent.email,
+      `Successfully Enrolled into ${enrolledCourse.courseName}`,
+      courseEnrollmentEmail(
+        enrolledCourse.courseName,
+        `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
+      )
+    )
+
+    console.log("Email sent successfully: ", emailResponse?.response)
   }
 }

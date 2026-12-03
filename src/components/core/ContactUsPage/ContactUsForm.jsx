@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react"
+import React, { useState } from "react"
 import { useForm } from "react-hook-form"
+import { toast } from "react-hot-toast"
 
 import CountryCode from "../../../data/countrycode.json"
 import { apiConnector } from "../../../services/apiConnector"
@@ -11,28 +12,22 @@ const ContactUsForm = () => {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitSuccessful },
+    formState: { errors },
   } = useForm()
 
   const submitContactForm = async (data) => {
-    // console.log("Form Data - ", data)
+    const toastId = toast.loading("Sending message...")
     try {
       setLoading(true)
-      await apiConnector(
+      const res = await apiConnector(
         "POST",
         contactusEndpoint.CONTACT_US_API,
         data
       )
-      // console.log("Email Res - ", res)
-      setLoading(false)
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (isSubmitSuccessful) {
+      if (!res?.data?.success) {
+        throw new Error(res?.data?.message || "Failed to send message")
+      }
+      toast.success("Message sent successfully!")
       reset({
         email: "",
         firstname: "",
@@ -40,8 +35,16 @@ const ContactUsForm = () => {
         message: "",
         phoneNo: "",
       })
+    } catch (error) {
+      console.log("ERROR MESSAGE - ", error.message)
+      toast.error(
+        error?.response?.data?.message || error.message || "Could not send message"
+      )
+    } finally {
+      setLoading(false)
+      toast.dismiss(toastId)
     }
-  }, [reset, isSubmitSuccessful])
+  }
 
   return (
     <form

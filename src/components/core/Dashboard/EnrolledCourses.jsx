@@ -89,6 +89,19 @@ export default function EnrolledCourses() {
                     style={{ width: `${course.progressPercentage || 0}%` }}
                   />
                 </div>
+                {course.progressPercentage === 100 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        `/view-course/${course?._id}/section/${course.courseContent?.[0]?._id}/sub-section/${course.courseContent?.[0]?.subSection?.[0]?._id}`
+                      )
+                    }
+                    className="mt-1 w-fit rounded-full bg-yellow-50/15 px-2.5 py-0.5 text-xs font-semibold text-yellow-50 hover:bg-yellow-50/25 transition"
+                  >
+                    Completed · View Certificate
+                  </button>
+                )}
               </div>
             </div>
           ))}

@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react"
 import { BsChevronDown } from "react-icons/bs"
 import { IoIosArrowBack } from "react-icons/io"
+import { Award } from "lucide-react"
 import { useSelector } from "react-redux"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 
 import IconBtn from "../../common/IconBtn"
 
-export default function VideoDetailsSidebar({ setReviewModal }) {
+export default function VideoDetailsSidebar({
+  setReviewModal,
+  setCertificateModal,
+}) {
   const [activeStatus, setActiveStatus] = useState("")
   const [videoBarActive, setVideoBarActive] = useState("")
   const navigate = useNavigate()
@@ -58,11 +62,35 @@ export default function VideoDetailsSidebar({ setReviewModal }) {
               onclick={() => setReviewModal(true)}
             />
           </div>
-          <div className="flex flex-col">
+          <div className="flex w-full flex-col gap-2">
             <p>{courseEntireData?.courseName}</p>
             <p className="text-sm font-semibold text-richblack-500">
               {completedLectures?.length} / {totalNoOfLectures} Completed
             </p>
+            {totalNoOfLectures > 0 && (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-richblack-700">
+                <div
+                  className="h-full rounded-full bg-yellow-50 transition-all duration-300"
+                  style={{
+                    width: `${Math.round(
+                      ((completedLectures?.length || 0) / totalNoOfLectures) *
+                        100
+                    )}%`,
+                  }}
+                />
+              </div>
+            )}
+            {totalNoOfLectures > 0 &&
+              completedLectures?.length === totalNoOfLectures && (
+                <button
+                  type="button"
+                  onClick={() => setCertificateModal?.(true)}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-yellow-50 to-yellow-100 px-3 py-2 text-sm font-bold text-richblack-900 shadow-md hover:brightness-105 transition"
+                >
+                  <Award className="h-4 w-4" />
+                  Get Certificate
+                </button>
+              )}
           </div>
         </div>
 
